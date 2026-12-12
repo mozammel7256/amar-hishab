@@ -128,7 +128,7 @@ function saveEntry(){
  }else{
   db.entries.push({id:Date.now()+Math.random(),type:entryType,amount,...extra,note:$("note").value.trim(),date,group:db.active});
   if(!save()) {db.entries.pop();return}
-  closeModal();renderHome();renderHistory();renderReport();toast("হিসাব সফলভাবে যোগ হয়েছে");
+  closeModal();renderHome();renderHistory();renderReport();renderCalendar();toast("হিসাব সফলভাবে যোগ হয়েছে");
  }
 }
 function editEntry(id){
