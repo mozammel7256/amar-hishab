@@ -33,7 +33,7 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 </head>
 <body>
 <div id="app">
-<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button></header>
+<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:10px" onclick="openCloudSettings()" title="Google Sheets">☁️</button><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button></div></header>
 <main>
 <section class="page active" id="home">
  <div class="hero"><div style="font-size:13px">বর্তমান ব্যালেন্স</div><div class="big" id="balance">৳ 0.00</div><div class="twocol"><div class="stat">↑ মোট আয়<strong id="income">৳ 0</strong></div><div class="stat">↓ মোট খরচ<strong id="expense">৳ 0</strong></div></div></div>
@@ -48,7 +48,16 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 <nav class="tabbar"><button class="tab active" data-page="home" onclick="showPage('home')"><span>⌂</span>হোম</button><button class="tab" data-page="history" onclick="showPage('history')"><span>▤</span>ইতিহাস</button><button id="plus" onclick="openEntry('income')">＋</button><button class="tab" data-page="report" onclick="showPage('report')"><span>▥</span>রিপোর্ট</button><button class="tab" data-page="groups" onclick="showPage('groups')"><span>▦</span>গ্রুপ</button></nav>
 <div class="modal" id="entryModal"><div class="panel modalbox"><div style="display:flex;justify-content:space-between;margin-bottom:15px"><b style="font-size:19px" id="modalTitle">নতুন হিসাব</b><button onclick="closeModal()">✕</button></div><div class="twocol" style="margin-bottom:12px"><button class="btn" id="incomeType" style="background:#174435;color:#55e8ad" onclick="chooseType('income')">আয়</button><button class="btn panel" id="expenseType" onclick="chooseType('expense')">খরচ</button></div><div id="incomeFields"><label class="muted">কাজের পরিমাণ (পিস)</label><input class="field" id="pieces" type="number" min="1" step="1" placeholder="যেমন 100"><div class="panel" style="padding:12px;margin:0 0 14px"><div class="muted">নির্ধারিত প্রতি পিসের দাম</div><b class="green" style="font-size:18px">৳ 0.50</b></div><div class="panel" style="padding:12px;margin:0 0 14px"><div class="muted">মোট আয়</div><b id="incomeTotal" class="green" style="font-size:22px">৳ 0.00</b></div></div><div id="expenseFields" style="display:none"><label class="muted">খরচের পরিমাণ (৳)</label><input class="field" id="amount" type="number" min="0.01" step="any" placeholder="যেমন 200"></div><label class="muted">বিবরণ</label><input class="field" id="note" placeholder="কিসের হিসাব?"><label class="muted">তারিখ</label><input class="field" id="date" type="date"><button class="btn purple wide" onclick="saveEntry()">হিসাব সংরক্ষণ করুন</button></div></div>
 <div class="modal" id="groupModal"><div class="panel modalbox"><b style="font-size:19px">নতুন গ্রুপ</b><input class="field" id="groupName" placeholder="গ্রুপের নাম লিখুন"><div class="twocol"><button class="btn panel" onclick="closeGroupModal()">বাতিল</button><button class="btn purple" onclick="saveGroup()">তৈরি করুন</button></div></div></div>
-<div class="toast" id="toast"></div>
+<div class="modal" id="cloudModal"><div class="panel modalbox">
+  <div style="display:flex;justify-content:space-between;margin-bottom:15px"><b style="font-size:19px">☁️ Google Sheets সংযোগ</b><button onclick="closeCloudSettings()">✕</button></div>
+  <div class="muted" style="margin-bottom:10px">Apps Script Web App URL এবং তোমার গোপন কী বসাও। সংযোগ হলে হিসাব Google Sheet-এ সেভ হবে।</div>
+  <label class="muted">Web App URL</label><input class="field" id="cloudUrl" placeholder="https://script.google.com/macros/s/.../exec">
+  <label class="muted">গোপন কী (তোমার নিজের তৈরি)</label><input class="field" id="cloudKey" type="password" placeholder="নিজের একটি গোপন শব্দ/কোড">
+  <div class="muted" id="cloudStatus" style="margin:0 0 12px">এখনো সংযোগ করা হয়নি</div>
+  <button class="btn purple wide" onclick="connectCloud()">সংযোগ করুন / ক্লাউড থেকে আনুন</button>
+  <button class="btn panel wide" style="margin-top:8px" onclick="closeCloudSettings()">বন্ধ করুন</button>
+  </div></div>
+  <div class="toast" id="toast"></div>
 </div>
 <script>
 (function(){
@@ -61,12 +70,45 @@ if(!db || !Array.isArray(db.groups) || !Array.isArray(db.entries)) db={groups:["
 if(!db.groups.includes(db.active)) db.active=db.groups[0]||"আমার হিসাব";
 let entryType="income", filter="all";
 const RATE_PER_PIECE=0.5; // 100 পিস = 50 টাকা
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast("ফোনে জায়গা না থাকায় সেভ হয়নি");return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));pushCloud();return true}catch(e){toast("ফোনে জায়গা না থাকায় সেভ হয়নি");return false}};
 const fmt=n=>"৳ "+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
 const list=()=>db.entries.filter(x=>x.group===db.active);
 const sums=a=>({inc:a.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0),exp:a.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0)});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
+const CLOUD_CONFIG_KEY="darkLedgerCloud_v1";
+let cloudCfg={url:"",key:""};
+try{cloudCfg=JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{"url":"","key":""}')||cloudCfg}catch(e){}
+function cloudStatus(t){const el=$("cloudStatus");if(el)el.textContent=t}
+function openCloudSettings(){$("cloudUrl").value=cloudCfg.url||"";$("cloudKey").value=cloudCfg.key||"";cloudStatus(cloudCfg.url?"সংযোগের ঠিকানা সংরক্ষিত আছে":"এখনো সংযোগ করা হয়নি");$("cloudModal").classList.add("show")}
+function closeCloudSettings(){$("cloudModal").classList.remove("show")}
+function connectCloud(){
+ const url=$("cloudUrl").value.trim(),key=$("cloudKey").value.trim();
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)){toast("সঠিক Apps Script Web App URL দিন");return}
+ if(key.length<6){toast("কমপক্ষে ৬ অক্ষরের গোপন কী দিন");return}
+ cloudCfg={url,key};localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cloudCfg));cloudStatus("Google Sheets থেকে হিসাব আনা হচ্ছে…");
+ const old=document.getElementById("cloudJsonp");if(old)old.remove();
+ window.__ledgerCloudCallback=function(payload){
+   const sc=document.getElementById("cloudJsonp");if(sc)sc.remove();
+   if(!payload||payload.ok!==true){cloudStatus("সংযোগ হয়নি: "+(payload&&payload.error?payload.error:"অজানা সমস্যা"));return}
+   if(payload.data&&Array.isArray(payload.data.groups)&&Array.isArray(payload.data.entries)){
+     db=payload.data;if(!db.groups.includes(db.active))db.active=db.groups[0]||"আমার হিসাব";
+     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+     renderHome();renderHistory();renderGroups();renderReport();
+     cloudStatus("সংযুক্ত! Google Sheets-এর হিসাব অ্যাপে এসেছে।");toast("ক্লাউডের হিসাব লোড হয়েছে");
+   }else{cloudStatus("সংযুক্ত! নতুন Sheet হলে প্রথম হিসাব যোগ করলেই ডেটা সেভ হবে।");}
+ };
+ const s=document.createElement("script");s.id="cloudJsonp";s.src=url+"?key="+encodeURIComponent(key)+"&callback=__ledgerCloudCallback&t="+Date.now();s.onerror=()=>cloudStatus("লোড করা যায়নি। URL ও Deploy access পরীক্ষা করো।");document.body.appendChild(s);
+}
+function pushCloud(){
+ if(!cloudCfg.url||!cloudCfg.key)return;
+ try{
+  fetch(cloudCfg.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:cloudCfg.key,data:db})})
+   .then(()=>{if($("cloudStatus"))cloudStatus("সর্বশেষ হিসাব Google Sheets-এ পাঠানো হয়েছে।")})
+   .catch(()=>{if($("cloudStatus"))cloudStatus("ক্লাউডে পাঠানো যায়নি। ইন্টারনেট পরীক্ষা করো।")});
+ }catch(e){}
+}
+
 function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));if(p==="home")renderHome();if(p==="history")renderHistory();if(p==="report")renderReport();if(p==="groups")renderGroups()}
 function entryHTML(x){return `<div class="entry"><div style="min-width:0"><div class="entry-note">${esc(x.note||"বিবরণ নেই")}</div><div class="entry-date">${esc(x.date)}${x.type==="income"&&x.pieces?` · ${x.pieces} পিস × ${fmt(x.rate)}`:""}</div></div><b style="color:${x.type==="income"?"#42dba2":"#ff718b"};white-space:nowrap">${x.type==="income"?"+":"−"} ${fmt(x.amount)}</b></div>`}
 function renderHome(){const s=sums(list());$("balance").textContent=fmt(s.inc-s.exp);$("income").textContent=fmt(s.inc);$("expense").textContent=fmt(s.exp);$("today").textContent=new Date().toLocaleDateString("bn-BD");$("activeGroupLabel").textContent=db.active;$("recent").innerHTML=list().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">এখনো কোনো হিসাব যোগ করা হয়নি</div>'}
@@ -98,7 +140,7 @@ function closeGroupModal(){$("groupModal").classList.remove("show")}
 function saveGroup(){const n=$("groupName").value.trim();if(!n){toast("গ্রুপের নাম লিখুন");return}if(db.groups.includes(n)){toast("এই গ্রুপ আগে থেকেই আছে");return}db.groups.push(n);db.active=n;save();closeGroupModal();renderGroups();renderHome();toast("নতুন গ্রুপ তৈরি হয়েছে")}
 function selectGroupIndex(i){db.active=db.groups[i];save();renderGroups();renderHome();showPage("home");toast("গ্রুপ পরিবর্তন হয়েছে")}
 function deleteGroupIndex(i){const g=db.groups[i];if(!g||g==="আমার হিসাব"||!confirm("এই গ্রুপ ও এর সব হিসাব মুছে ফেলবেন?"))return;db.groups.splice(i,1);db.entries=db.entries.filter(x=>x.group!==g);if(db.active===g)db.active="আমার হিসাব";save();renderGroups();renderHome()}
-window.showPage=showPage;window.openEntry=openEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
+window.openCloudSettings=openCloudSettings;window.closeCloudSettings=closeCloudSettings;window.connectCloud=connectCloud;window.showPage=showPage;window.openEntry=openEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
 $("pieces").addEventListener("input",updateIncomeTotal);
 $("month").value=new Date().toISOString().slice(0,7);
 renderHome();
