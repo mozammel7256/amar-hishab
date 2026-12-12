@@ -69,7 +69,7 @@ if(!db || !Array.isArray(db.groups) || !Array.isArray(db.entries)) db={groups:["
 if(!db.groups.includes(db.active)) db.active=db.groups[0]||"আমার হিসাব";
 let entryType="income", filter="all";
 const RATE_PER_PIECE=0.5; // 100 পিস = 50 টাকা
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast("ফোনে জায়গা না থাকায় সেভ হয়নি");return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));if(window.syncLedgerCloud)window.syncLedgerCloud(db);return true}catch(e){toast("ফোনে জায়গা না থাকায় সেভ হয়নি");return false}};
 const fmt=n=>"৳ "+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
 const list=()=>db.entries.filter(x=>x.group===db.active);
 const sums=a=>({inc:a.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0),exp:a.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0)});
@@ -106,6 +106,7 @@ function closeGroupModal(){$("groupModal").classList.remove("show")}
 function saveGroup(){const n=$("groupName").value.trim();if(!n){toast("গ্রুপের নাম লিখুন");return}if(db.groups.includes(n)){toast("এই গ্রুপ আগে থেকেই আছে");return}db.groups.push(n);db.active=n;save();closeGroupModal();renderGroups();renderHome();toast("নতুন গ্রুপ তৈরি হয়েছে")}
 function selectGroupIndex(i){db.active=db.groups[i];save();renderGroups();renderHome();showPage("home");toast("গ্রুপ পরিবর্তন হয়েছে")}
 function deleteGroupIndex(i){const g=db.groups[i];if(!g||g==="আমার হিসাব"||!confirm("এই গ্রুপ ও এর সব হিসাব মুছে ফেলবেন?"))return;db.groups.splice(i,1);db.entries=db.entries.filter(x=>x.group!==g);if(db.active===g)db.active="আমার হিসাব";save();renderGroups();renderHome()}
+window.getLedgerData=()=>db;window.loadLedgerData=(data)=>{if(!data||!Array.isArray(data.groups)||!Array.isArray(data.entries))return;db=data;if(!db.groups.includes(db.active))db.active=db.groups[0]||"আমার হিসাব";try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}renderHome();renderHistory();renderReport();renderGroups();};
 window.showPage=showPage;window.openEntry=openEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
 $("pieces").addEventListener("input",updateIncomeTotal);
 $("month").value=new Date().toISOString().slice(0,7);
@@ -115,6 +116,7 @@ renderHome();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getDatabase, ref, get, set, onValue, off } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 const firebaseConfig = {
  apiKey: "AIzaSyCK6aLCmuMm2tVw2RI8pC9xEsFSnsR7TDg",
  authDomain: "amar-hishab-2d2c7.firebaseapp.com",
@@ -126,14 +128,52 @@ const firebaseConfig = {
 };
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
+const database = getDatabase(firebaseApp, "https://amar-hishab-2d2c7-default-rtdb.asia-southeast1.firebasedatabase.app");
+let activeDataRef = null;
 const loginScreen = document.getElementById("loginScreen");
 const ledger = document.getElementById("app");
 const form = document.getElementById("loginForm");
 const errorBox = document.getElementById("loginError");
 const loginButton = document.getElementById("loginButton");
-onAuthStateChanged(auth, user => {
- loginScreen.style.display = user ? "none" : "flex";
- ledger.style.display = user ? "block" : "none";
+onAuthStateChanged(auth, async user => {
+ if (activeDataRef) { off(activeDataRef); activeDataRef = null; }
+ window.syncLedgerCloud = null;
+ if (!user) {
+  loginScreen.style.display = "flex";
+  ledger.style.display = "none";
+  return;
+ }
+ loginScreen.style.display = "flex";
+ ledger.style.display = "none";
+ loginButton.disabled = true;
+ loginButton.textContent = "ডাটা লোড হচ্ছে...";
+ try {
+  const userRef = ref(database, "users/" + user.uid + "/ledger");
+  const snapshot = await get(userRef);
+  if (snapshot.exists()) window.loadLedgerData(snapshot.val());
+  else await set(userRef, window.getLedgerData());
+  window.syncLedgerCloud = data => set(userRef, data).catch(error => {
+   console.error("Cloud save failed", error);
+   alert("অনলাইনে সেভ হয়নি। ইন্টারনেট ও Firebase Database Rules পরীক্ষা করুন।");
+  });
+  activeDataRef = userRef;
+  onValue(userRef, snap => {
+   if (snap.exists()) window.loadLedgerData(snap.val());
+  }, error => {
+   console.error("Cloud sync failed", error);
+   alert("Firebase থেকে ডাটা পড়া যাচ্ছে না। Database Rules পরীক্ষা করুন।");
+  });
+  ledger.style.display = "block";
+  loginScreen.style.display = "none";
+ } catch (error) {
+  console.error(error);
+  errorBox.textContent = "ডাটাবেসে সংযোগ হয়নি। Realtime Database Rules ঠিক আছে কি না দেখুন।";
+  errorBox.style.display = "block";
+  loginScreen.style.display = "flex";
+ } finally {
+  loginButton.disabled = false;
+  loginButton.textContent = "লগইন করুন";
+ }
 });
 form.addEventListener("submit", async event => {
  event.preventDefault(); errorBox.style.display = "none"; loginButton.disabled = true; loginButton.textContent = "লগইন হচ্ছে...";
