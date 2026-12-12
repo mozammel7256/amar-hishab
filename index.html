@@ -67,7 +67,7 @@ let db;
 try { db=JSON.parse(localStorage.getItem(KEY)||"null"); } catch(e) { db=null; }
 if(!db || !Array.isArray(db.groups) || !Array.isArray(db.entries)) db={groups:["আমার হিসাব"],active:"আমার হিসাব",entries:[]};
 if(!db.groups.includes(db.active)) db.active=db.groups[0]||"আমার হিসাব";
-let entryType="income", filter="all";
+let entryType="income", filter="all", editingId=null;
 const RATE_PER_PIECE=0.5; // 100 পিস = 50 টাকা
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));if(window.syncLedgerCloud)window.syncLedgerCloud(db);return true}catch(e){toast("ফোনে জায়গা না থাকায় সেভ হয়নি");return false}};
 const fmt=n=>"৳ "+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
@@ -76,13 +76,13 @@ const sums=a=>({inc:a.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amou
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
 function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));if(p==="home")renderHome();if(p==="history")renderHistory();if(p==="report")renderReport();if(p==="groups")renderGroups()}
-function entryHTML(x){return `<div class="entry"><div style="min-width:0"><div class="entry-note">${esc(x.note||"বিবরণ নেই")}</div><div class="entry-date">${esc(x.date)}${x.type==="income"&&x.pieces?` · ${x.pieces} পিস × ${fmt(x.rate)}`:""}</div></div><b style="color:${x.type==="income"?"#42dba2":"#ff718b"};white-space:nowrap">${x.type==="income"?"+":"−"} ${fmt(x.amount)}</b></div>`}
+function entryHTML(x){return `<div class="entry"><div style="min-width:0;flex:1"><div class="entry-note">${esc(x.note||"বিবরণ নেই")}</div><div class="entry-date">${esc(x.date)}${x.type==="income"&&x.pieces?` · ${x.pieces} পিস × ${fmt(x.rate)}`:""}</div></div><div style="text-align:right;flex-shrink:0"><b style="display:block;color:${x.type==="income"?"#42dba2":"#ff718b"};white-space:nowrap">${x.type==="income"?"+":"−"} ${fmt(x.amount)}</b><div style="display:flex;gap:5px;justify-content:flex-end;margin-top:7px"><button class="filter" onclick="editEntry('${String(x.id)}')">✎ Edit</button><button class="filter" style="color:#ff91a8" onclick="deleteEntry('${String(x.id)}')">Delete</button></div></div></div>`}
 function renderHome(){const s=sums(list());$("balance").textContent=fmt(s.inc-s.exp);$("income").textContent=fmt(s.inc);$("expense").textContent=fmt(s.exp);$("today").textContent=new Date().toLocaleDateString("bn-BD");$("activeGroupLabel").textContent=db.active;$("recent").innerHTML=list().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">এখনো কোনো হিসাব যোগ করা হয়নি</div>'}
 function renderHistory(){let a=list().slice().sort((x,y)=>y.date.localeCompare(x.date));if(filter!=="all")a=a.filter(x=>x.type===filter);$("historyList").innerHTML=a.map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">কোনো লেনদেন নেই</div>'}
 function setFilter(f){filter=f;renderHistory()}
 function renderReport(){const m=$("month").value||new Date().toISOString().slice(0,7),a=list().filter(x=>x.date.startsWith(m)),s=sums(a),max=Math.max(s.inc,s.exp,1);$("mIncome").textContent=fmt(s.inc);$("mExpense").textContent=fmt(s.exp);$("mBalance").textContent=fmt(s.inc-s.exp);$("incomeBar").style.height=Math.max(4,s.inc/max*110)+"px";$("expenseBar").style.height=Math.max(4,s.exp/max*110)+"px";$("stats").innerHTML=`মোট লেনদেন: ${a.length}<br><br>আয়ের লেনদেন: ${a.filter(x=>x.type==="income").length}<br>খরচের লেনদেন: ${a.filter(x=>x.type==="expense").length}`}
 function renderGroups(){$("groupList").innerHTML=db.groups.map((g,i)=>`<div class="panel group"><button style="text-align:left;background:none;flex:1" onclick="selectGroupIndex(${i})"><b>${esc(g)}</b><div class="muted">${db.entries.filter(x=>x.group===g).length} টি লেনদেন ${g===db.active?" · নির্বাচিত":""}</div></button>${g!=="আমার হিসাব"?`<button class="muted" onclick="deleteGroupIndex(${i})">মুছুন</button>`:""}</div>`).join("")}
-function openEntry(t){chooseType(t);$("amount").value="";$("pieces").value="";$("incomeTotal").textContent=fmt(0);$("note").value="";$("date").value=new Date().toISOString().slice(0,10);$("entryModal").classList.add("show")}
+function openEntry(t){editingId=null;chooseType(t);$("modalTitle").textContent=t==="income"?"আয় যোগ করুন":"খরচ যোগ করুন";$("amount").value="";$("pieces").value="";$("incomeTotal").textContent=fmt(0);$("note").value="";$("date").value=new Date().toISOString().slice(0,10);$("entryModal").classList.add("show")}
 function chooseType(t){entryType=t;$("incomeFields").style.display=t==="income"?"block":"none";$("expenseFields").style.display=t==="expense"?"block":"none";$("modalTitle").textContent=t==="income"?"আয় যোগ করুন":"খরচ যোগ করুন";$("incomeType").style.background=t==="income"?"#174435":"#211e2d";$("incomeType").style.color=t==="income"?"#55e8ad":"#aaa";$("expenseType").style.background=t==="expense"?"#492431":"#211e2d";$("expenseType").style.color=t==="expense"?"#ff91a8":"#aaa"}
 function updateIncomeTotal(){const q=Number($("pieces").value);$("incomeTotal").textContent=fmt(q>0?q*RATE_PER_PIECE:0)}
 function closeModal(){$("entryModal").classList.remove("show")}
@@ -97,9 +97,37 @@ function saveEntry(){
   if(!Number.isFinite(amount)||amount<=0){toast("খরচের টাকার পরিমাণ লিখুন");$("amount").focus();return}
  }
  if(!date){toast("তারিখ নির্বাচন করুন");return}
- db.entries.push({id:Date.now()+Math.random(),type:entryType,amount,...extra,note:$("note").value.trim(),date,group:db.active});
- if(!save()) {db.entries.pop();return}
- closeModal();renderHome();renderHistory();toast("হিসাব সফলভাবে যোগ হয়েছে");
+ if(editingId!==null){
+  const index=db.entries.findIndex(x=>String(x.id)===String(editingId)&&x.group===db.active);
+  if(index<0){toast("হিসাবটি পাওয়া যায়নি");closeModal();return}
+  const previous=db.entries[index];
+  db.entries[index]={...previous,type:entryType,amount,...extra,note:$("note").value.trim(),date};
+  if(!save()){db.entries[index]=previous;return}
+  editingId=null;closeModal();renderHome();renderHistory();renderReport();toast("হিসাব আপডেট হয়েছে");
+ }else{
+  db.entries.push({id:Date.now()+Math.random(),type:entryType,amount,...extra,note:$("note").value.trim(),date,group:db.active});
+  if(!save()) {db.entries.pop();return}
+  closeModal();renderHome();renderHistory();renderReport();toast("হিসাব সফলভাবে যোগ হয়েছে");
+ }
+}
+function editEntry(id){
+ const x=db.entries.find(v=>String(v.id)===String(id)&&v.group===db.active);
+ if(!x){toast("হিসাবটি পাওয়া যায়নি");return}
+ editingId=x.id;chooseType(x.type);
+ $("modalTitle").textContent="হিসাব এডিট করুন";
+ $("pieces").value=x.type==="income"?(x.pieces||""):"";
+ $("amount").value=x.type==="expense"?x.amount:"";
+ $("incomeTotal").textContent=fmt(x.type==="income"?x.amount:0);
+ $("note").value=x.note||"";$("date").value=x.date||new Date().toISOString().slice(0,10);
+ $("entryModal").classList.add("show");
+}
+function deleteEntry(id){
+ const index=db.entries.findIndex(x=>String(x.id)===String(id)&&x.group===db.active);
+ if(index<0){toast("হিসাবটি পাওয়া যায়নি");return}
+ if(!confirm("এই লেনদেনটি স্থায়ীভাবে ডিলিট করবেন?"))return;
+ const removed=db.entries.splice(index,1)[0];
+ if(!save()){db.entries.splice(index,0,removed);return}
+ renderHome();renderHistory();renderReport();toast("লেনদেন ডিলিট হয়েছে");
 }
 function openGroupModal(){$("groupName").value="";$("groupModal").classList.add("show")}
 function closeGroupModal(){$("groupModal").classList.remove("show")}
@@ -107,7 +135,7 @@ function saveGroup(){const n=$("groupName").value.trim();if(!n){toast("গ্র
 function selectGroupIndex(i){db.active=db.groups[i];save();renderGroups();renderHome();showPage("home");toast("গ্রুপ পরিবর্তন হয়েছে")}
 function deleteGroupIndex(i){const g=db.groups[i];if(!g||g==="আমার হিসাব"||!confirm("এই গ্রুপ ও এর সব হিসাব মুছে ফেলবেন?"))return;db.groups.splice(i,1);db.entries=db.entries.filter(x=>x.group!==g);if(db.active===g)db.active="আমার হিসাব";save();renderGroups();renderHome()}
 window.getLedgerData=()=>db;window.loadLedgerData=(data)=>{if(!data||!Array.isArray(data.groups)||!Array.isArray(data.entries))return;db=data;if(!db.groups.includes(db.active))db.active=db.groups[0]||"আমার হিসাব";try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}renderHome();renderHistory();renderReport();renderGroups();};
-window.showPage=showPage;window.openEntry=openEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
+window.showPage=showPage;window.openEntry=openEntry;window.editEntry=editEntry;window.deleteEntry=deleteEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
 $("pieces").addEventListener("input",updateIncomeTotal);
 $("month").value=new Date().toISOString().slice(0,7);
 renderHome();
