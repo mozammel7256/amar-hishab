@@ -129,7 +129,8 @@ function exportPDF(){
  w.document.open();w.document.write(html);w.document.close();
 }
 function renderGroups(){$("groupList").innerHTML=db.groups.map((g,i)=>`<div class="panel group"><button style="text-align:left;background:none;flex:1" onclick="selectGroupIndex(${i})"><b>${esc(g)}</b><div class="muted">${db.entries.filter(x=>x.group===g).length} টি লেনদেন ${g===db.active?" · নির্বাচিত":""}</div></button>${g!=="আমার হিসাব"?`<button class="muted" onclick="deleteGroupIndex(${i})">মুছুন</button>`:""}</div>`).join("")}
-function openEntry(t){editingId=null;chooseType(t);$("modalTitle").textContent=t==="income"?"আয় যোগ করুন":"খরচ যোগ করুন";$("amount").value="";$("pieces").value="";$("incomeTotal").textContent=fmt(0);$("note").value="";$("date").value=new Date().toISOString().slice(0,10);$("entryModal").classList.add("show")}
+function localTodayKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function openEntry(t){editingId=null;chooseType(t);$("modalTitle").textContent=t==="income"?"আয় যোগ করুন":"খরচ যোগ করুন";$("amount").value="";$("pieces").value="";$("incomeTotal").textContent=fmt(0);$("note").value="";$("date").value=localTodayKey();$("entryModal").classList.add("show")}
 function chooseType(t){entryType=t;$("incomeFields").style.display=t==="income"?"block":"none";$("expenseFields").style.display=t==="expense"?"block":"none";$("modalTitle").textContent=t==="income"?"আয় যোগ করুন":"খরচ যোগ করুন";$("incomeType").style.background=t==="income"?"#174435":"#211e2d";$("incomeType").style.color=t==="income"?"#55e8ad":"#aaa";$("expenseType").style.background=t==="expense"?"#492431":"#211e2d";$("expenseType").style.color=t==="expense"?"#ff91a8":"#aaa"}
 function updateIncomeTotal(){const q=Number($("pieces").value);$("incomeTotal").textContent=fmt(q>0?q*RATE_PER_PIECE:0)}
 function closeModal(){$("entryModal").classList.remove("show")}
