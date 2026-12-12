@@ -96,7 +96,7 @@ function connectCloud(){
      try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
      renderHome();renderHistory();renderGroups();renderReport();
      cloudStatus("সংযুক্ত! Google Sheets-এর হিসাব অ্যাপে এসেছে।");toast("ক্লাউডের হিসাব লোড হয়েছে");
-   }else{cloudStatus("সংযুক্ত! নতুন Sheet হলে প্রথম হিসাব যোগ করলেই ডেটা সেভ হবে।");}
+   }else{cloudStatus("সংযুক্ত! এই ফোনের আগের হিসাব Google Sheets-এ পাঠানো হচ্ছে…");pushCloud();toast("আগের হিসাব ক্লাউডে পাঠানো হচ্ছে");}
  };
  const s=document.createElement("script");s.id="cloudJsonp";s.src=url+"?key="+encodeURIComponent(key)+"&callback=__ledgerCloudCallback&t="+Date.now();s.onerror=()=>cloudStatus("লোড করা যায়নি। URL ও Deploy access পরীক্ষা করো।");document.body.appendChild(s);
 }
@@ -104,7 +104,7 @@ function pushCloud(){
  if(!cloudCfg.url||!cloudCfg.key)return;
  try{
   fetch(cloudCfg.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:cloudCfg.key,data:db})})
-   .then(()=>{if($("cloudStatus"))cloudStatus("সর্বশেষ হিসাব Google Sheets-এ পাঠানো হয়েছে।")})
+   .then(()=>{if($("cloudStatus"))cloudStatus("সিঙ্ক অনুরোধ পাঠানো হয়েছে। Sheet-এ ডেটা দেখে নিশ্চিত হও।")})
    .catch(()=>{if($("cloudStatus"))cloudStatus("ক্লাউডে পাঠানো যায়নি। ইন্টারনেট পরীক্ষা করো।")});
  }catch(e){}
 }
