@@ -150,8 +150,13 @@ onAuthStateChanged(auth, async user => {
  try {
   const userRef = ref(database, "users/" + user.uid + "/ledger");
   const snapshot = await get(userRef);
-  if (snapshot.exists()) window.loadLedgerData(snapshot.val());
-  else await set(userRef, window.getLedgerData());
+  if (snapshot.exists()) {
+   window.loadLedgerData(snapshot.val());
+  } else {
+   const freshLedger = { groups: ["আমার হিসাব"], active: "আমার হিসাব", entries: [] };
+   await set(userRef, freshLedger);
+   window.loadLedgerData(freshLedger);
+  }
   window.syncLedgerCloud = data => set(userRef, data).catch(error => {
    console.error("Cloud save failed", error);
    alert("অনলাইনে সেভ হয়নি। ইন্টারনেট ও Firebase Database Rules পরীক্ষা করুন।");
