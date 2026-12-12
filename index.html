@@ -75,7 +75,7 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 </div>
 <script>
 let calcTarget=null,calcExpression="";
-function openAmountCalc(id){calcTarget=$(id);calcExpression=calcTarget.value||"";document.getElementById("calcDisplay").textContent=calcExpression||"0";document.getElementById("amountCalculator").classList.add("show")}
+function openAmountCalc(id){calcTarget=document.getElementById(id);calcExpression=calcTarget.value||"";document.getElementById("calcDisplay").textContent=calcExpression||"0";document.getElementById("amountCalculator").classList.add("show")}
 function closeAmountCalc(){document.getElementById("amountCalculator").classList.remove("show")}
 function calcKey(k){calcExpression+=k;document.getElementById("calcDisplay").textContent=calcExpression||"0"}
 function calcClear(){calcExpression="";document.getElementById("calcDisplay").textContent="0"}
