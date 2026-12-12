@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>আমার হিসাব — Dark Premium</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0a12;color:#fff;font-family:system-ui,sans-serif}
+#app{max-width:600px;min-height:100vh;margin:auto;padding-bottom:90px;background:#0b0a12}
+header{padding:20px 16px 12px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:23px;font-weight:800}.muted{color:#9893a9;font-size:13px}
+button,input{font:inherit}button{cursor:pointer;color:inherit;border:0}
+.panel{background:#171522;border:1px solid #292538;border-radius:16px}
+.purple{background:linear-gradient(135deg,#7939e8,#a34bfa)}
+main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;background:linear-gradient(135deg,#7939e8,#a34bfa);box-shadow:0 10px 30px #7839e633}
+.big{font-size:30px;font-weight:800;margin:7px 0 18px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#ffffff20;padding:12px;border-radius:12px}.stat strong{display:block;font-size:18px;margin-top:5px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:23px 0 10px;font-weight:700}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actioncard{padding:15px;text-align:left;min-height:100px}
+.green{color:#42dba2}.red{color:#ff718b}
+.tabbar{position:fixed;bottom:0;left:0;right:0;max-width:600px;margin:auto;background:#151320;border-top:1px solid #302a3e;display:flex;justify-content:space-around;align-items:center;padding:8px 5px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tab{background:none;color:#aaa3b8;flex:1;font-size:11px;padding:4px}.tab span{display:block;font-size:22px;margin-bottom:2px}.tab.active{color:#c69aff}
+#plus{background:linear-gradient(135deg,#7939e8,#a34bfa);width:52px;height:52px;border-radius:50%;font-size:30px;margin-top:-25px;box-shadow:0 4px 20px #8539f677}
+.page{display:none}.page.active{display:block}.field{background:#211e2d;border:1px solid #383247;color:white;border-radius:11px;padding:12px;width:100%;margin:7px 0 14px;outline:none}
+.entry{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #302b3b;gap:10px}.entry:last-child{border:0}
+.entry-note{font-size:14px;font-weight:600}.entry-date{font-size:12px;color:#9893a9;margin-top:4px}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:center;justify-content:center;padding:16px}.modal.show{display:flex}.modalbox{width:100%;max-width:420px;padding:20px}
+.btn{padding:12px;border-radius:12px;font-weight:700}.wide{width:100%}.filter{background:#211e2d;padding:9px 14px;border-radius:10px;font-size:12px}
+.group{padding:15px;margin:9px 0;display:flex;justify-content:space-between;align-items:center}
+.barwrap{height:145px;display:flex;align-items:end;justify-content:center;gap:55px;padding:10px}.bar{width:45px;border-radius:8px 8px 0 0;min-height:4px}
+.toast{display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#413052;padding:12px 18px;border-radius:12px;z-index:20;white-space:nowrap;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button></header>
+<main>
+<section class="page active" id="home">
+ <div class="hero"><div style="font-size:13px">বর্তমান ব্যালেন্স</div><div class="big" id="balance">৳ 0.00</div><div class="twocol"><div class="stat">↑ মোট আয়<strong id="income">৳ 0</strong></div><div class="stat">↓ মোট খরচ<strong id="expense">৳ 0</strong></div></div></div>
+ <div class="sectionhead">আজকের হিসাব <span class="muted" id="today"></span></div>
+ <div class="actions"><button class="panel actioncard" onclick="openEntry('income')"><div class="green" style="font-size:23px">↙</div><b>আয় যোগ করুন</b><div class="muted">নতুন আয় লিখুন</div></button><button class="panel actioncard" onclick="openEntry('expense')"><div class="red" style="font-size:23px">↗</div><b>খরচ যোগ করুন</b><div class="muted">নতুন খরচ লিখুন</div></button></div>
+ <div class="sectionhead">সাম্প্রতিক লেনদেন <button style="background:none;color:#c69aff;font-size:12px" onclick="showPage('history')">সব দেখুন →</button></div><div class="panel" style="padding:12px" id="recent"><div class="muted" style="text-align:center;padding:20px">এখনো কোনো হিসাব যোগ করা হয়নি</div></div>
+</section>
+<section class="page" id="history"><h2>লেনদেনের ইতিহাস</h2><div class="muted" style="margin-bottom:15px">তোমার সব আয় ও খরচ</div><div style="display:flex;gap:8px;margin-bottom:12px"><button class="filter" onclick="setFilter('all')">সব</button><button class="filter" onclick="setFilter('income')">আয়</button><button class="filter" onclick="setFilter('expense')">খরচ</button></div><div class="panel" style="padding:12px" id="historyList"></div></section>
+<section class="page" id="report"><h2>মাসিক রিপোর্ট</h2><div class="muted">তোমার হিসাবের পরিসংখ্যান</div><input class="field" type="month" id="month" onchange="renderReport()"><div class="panel" style="padding:16px"><div class="muted">এই মাসের মোট আয়</div><div class="green" style="font-size:25px;font-weight:800;margin:5px 0 16px" id="mIncome">৳ 0</div><div class="muted">এই মাসের মোট খরচ</div><div class="red" style="font-size:25px;font-weight:800;margin:5px 0 16px" id="mExpense">৳ 0</div><div class="muted">মাসের সঞ্চয়</div><div style="font-size:22px;font-weight:800;margin-top:5px" id="mBalance">৳ 0</div></div><div class="panel" style="padding:16px;margin-top:14px"><b>আয় বনাম খরচ</b><div class="barwrap"><div style="text-align:center"><div class="bar" id="incomeBar" style="background:#42dba2"></div><div class="muted">আয়</div></div><div style="text-align:center"><div class="bar" id="expenseBar" style="background:#ff718b"></div><div class="muted">খরচ</div></div></div></div><div class="panel" style="padding:16px;margin-top:14px"><b>লেনদেনের পরিসংখ্যান</b><div class="muted" id="stats" style="margin-top:12px">কোনো তথ্য নেই</div></div></section>
+<section class="page" id="groups"><h2>আমার হিসাবের গ্রুপ</h2><div class="muted" style="margin-bottom:15px">আলাদা আলাদা হিসাব তৈরি করো</div><button class="btn purple wide" onclick="openGroupModal()">＋ নতুন গ্রুপ তৈরি করুন</button><div id="groupList" style="margin-top:14px"></div></section>
+</main>
+<nav class="tabbar"><button class="tab active" data-page="home" onclick="showPage('home')"><span>⌂</span>হোম</button><button class="tab" data-page="history" onclick="showPage('history')"><span>▤</span>ইতিহাস</button><button id="plus" onclick="openEntry('income')">＋</button><button class="tab" data-page="report" onclick="showPage('report')"><span>▥</span>রিপোর্ট</button><button class="tab" data-page="groups" onclick="showPage('groups')"><span>▦</span>গ্রুপ</button></nav>
+<div class="modal" id="entryModal"><div class="panel modalbox"><div style="display:flex;justify-content:space-between;margin-bottom:15px"><b style="font-size:19px" id="modalTitle">নতুন হিসাব</b><button onclick="closeModal()">✕</button></div><div class="twocol" style="margin-bottom:12px"><button class="btn" id="incomeType" style="background:#174435;color:#55e8ad" onclick="chooseType('income')">আয়</button><button class="btn panel" id="expenseType" onclick="chooseType('expense')">খরচ</button></div><div id="incomeFields"><label class="muted">কাজের পরিমাণ (পিস)</label><input class="field" id="pieces" type="number" min="1" step="1" placeholder="যেমন 100"><div class="panel" style="padding:12px;margin:0 0 14px"><div class="muted">নির্ধারিত প্রতি পিসের দাম</div><b class="green" style="font-size:18px">৳ 0.50</b></div><div class="panel" style="padding:12px;margin:0 0 14px"><div class="muted">মোট আয়</div><b id="incomeTotal" class="green" style="font-size:22px">৳ 0.00</b></div></div><div id="expenseFields" style="display:none"><label class="muted">খরচের পরিমাণ (৳)</label><input class="field" id="amount" type="number" min="0.01" step="any" placeholder="যেমন 200"></div><label class="muted">বিবরণ</label><input class="field" id="note" placeholder="কিসের হিসাব?"><label class="muted">তারিখ</label><input class="field" id="date" type="date"><button class="btn purple wide" onclick="saveEntry()">হিসাব সংরক্ষণ করুন</button></div></div>
+<div class="modal" id="groupModal"><div class="panel modalbox"><b style="font-size:19px">নতুন গ্রুপ</b><input class="field" id="groupName" placeholder="গ্রুপের নাম লিখুন"><div class="twocol"><button class="btn panel" onclick="closeGroupModal()">বাতিল</button><button class="btn purple" onclick="saveGroup()">তৈরি করুন</button></div></div></div>
+<div class="toast" id="toast"></div>
+</div>
+<script>
+(function(){
+"use strict";
+const KEY="darkLedgerApp_v1";
+const $=id=>document.getElementById(id);
+let db;
+try { db=JSON.parse(localStorage.getItem(KEY)||"null"); } catch(e) { db=null; }
+if(!db || !Array.isArray(db.groups) || !Array.isArray(db.entries)) db={groups:["আমার হিসাব"],active:"আমার হিসাব",entries:[]};
+if(!db.groups.includes(db.active)) db.active=db.groups[0]||"আমার হিসাব";
+let entryType="income", filter="all";
+const RATE_PER_PIECE=0.5; // 100 পিস = 50 টাকা
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast("ফোনে জায়গা না থাকায় সেভ হয়নি");return false}};
+const fmt=n=>"৳ "+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
+const list=()=>db.entries.filter(x=>x.group===db.active);
+const sums=a=>({inc:a.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0),exp:a.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0)});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
+function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));if(p==="home")renderHome();if(p==="history")renderHistory();if(p==="report")renderReport();if(p==="groups")renderGroups()}
+function entryHTML(x){return `<div class="entry"><div style="min-width:0"><div class="entry-note">${esc(x.note||"বিবরণ নেই")}</div><div class="entry-date">${esc(x.date)}${x.type==="income"&&x.pieces?` · ${x.pieces} পিস × ${fmt(x.rate)}`:""}</div></div><b style="color:${x.type==="income"?"#42dba2":"#ff718b"};white-space:nowrap">${x.type==="income"?"+":"−"} ${fmt(x.amount)}</b></div>`}
+function renderHome(){const s=sums(list());$("balance").textContent=fmt(s.inc-s.exp);$("income").textContent=fmt(s.inc);$("expense").textContent=fmt(s.exp);$("today").textContent=new Date().toLocaleDateString("bn-BD");$("activeGroupLabel").textContent=db.active;$("recent").innerHTML=list().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">এখনো কোনো হিসাব যোগ করা হয়নি</div>'}
+function renderHistory(){let a=list().slice().sort((x,y)=>y.date.localeCompare(x.date));if(filter!=="all")a=a.filter(x=>x.type===filter);$("historyList").innerHTML=a.map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">কোনো লেনদেন নেই</div>'}
+function setFilter(f){filter=f;renderHistory()}
+function renderReport(){const m=$("month").value||new Date().toISOString().slice(0,7),a=list().filter(x=>x.date.startsWith(m)),s=sums(a),max=Math.max(s.inc,s.exp,1);$("mIncome").textContent=fmt(s.inc);$("mExpense").textContent=fmt(s.exp);$("mBalance").textContent=fmt(s.inc-s.exp);$("incomeBar").style.height=Math.max(4,s.inc/max*110)+"px";$("expenseBar").style.height=Math.max(4,s.exp/max*110)+"px";$("stats").innerHTML=`মোট লেনদেন: ${a.length}<br><br>আয়ের লেনদেন: ${a.filter(x=>x.type==="income").length}<br>খরচের লেনদেন: ${a.filter(x=>x.type==="expense").length}`}
+function renderGroups(){$("groupList").innerHTML=db.groups.map((g,i)=>`<div class="panel group"><button style="text-align:left;background:none;flex:1" onclick="selectGroupIndex(${i})"><b>${esc(g)}</b><div class="muted">${db.entries.filter(x=>x.group===g).length} টি লেনদেন ${g===db.active?" · নির্বাচিত":""}</div></button>${g!=="আমার হিসাব"?`<button class="muted" onclick="deleteGroupIndex(${i})">মুছুন</button>`:""}</div>`).join("")}
+function openEntry(t){chooseType(t);$("amount").value="";$("pieces").value="";$("incomeTotal").textContent=fmt(0);$("note").value="";$("date").value=new Date().toISOString().slice(0,10);$("entryModal").classList.add("show")}
+function chooseType(t){entryType=t;$("incomeFields").style.display=t==="income"?"block":"none";$("expenseFields").style.display=t==="expense"?"block":"none";$("modalTitle").textContent=t==="income"?"আয় যোগ করুন":"খরচ যোগ করুন";$("incomeType").style.background=t==="income"?"#174435":"#211e2d";$("incomeType").style.color=t==="income"?"#55e8ad":"#aaa";$("expenseType").style.background=t==="expense"?"#492431":"#211e2d";$("expenseType").style.color=t==="expense"?"#ff91a8":"#aaa"}
+function updateIncomeTotal(){const q=Number($("pieces").value);$("incomeTotal").textContent=fmt(q>0?q*RATE_PER_PIECE:0)}
+function closeModal(){$("entryModal").classList.remove("show")}
+function saveEntry(){
+ let amount,extra={},date=$("date").value;
+ if(entryType==="income"){
+  const pieces=Number($("pieces").value);
+  if(!Number.isInteger(pieces)||pieces<=0){toast("কাজের পিসের সংখ্যা লিখুন");$("pieces").focus();return}
+  amount=pieces*RATE_PER_PIECE;extra={pieces,rate:RATE_PER_PIECE};
+ }else{
+  amount=Number($("amount").value);
+  if(!Number.isFinite(amount)||amount<=0){toast("খরচের টাকার পরিমাণ লিখুন");$("amount").focus();return}
+ }
+ if(!date){toast("তারিখ নির্বাচন করুন");return}
+ db.entries.push({id:Date.now()+Math.random(),type:entryType,amount,...extra,note:$("note").value.trim(),date,group:db.active});
+ if(!save()) {db.entries.pop();return}
+ closeModal();renderHome();renderHistory();toast("হিসাব সফলভাবে যোগ হয়েছে");
+}
+function openGroupModal(){$("groupName").value="";$("groupModal").classList.add("show")}
+function closeGroupModal(){$("groupModal").classList.remove("show")}
+function saveGroup(){const n=$("groupName").value.trim();if(!n){toast("গ্রুপের নাম লিখুন");return}if(db.groups.includes(n)){toast("এই গ্রুপ আগে থেকেই আছে");return}db.groups.push(n);db.active=n;save();closeGroupModal();renderGroups();renderHome();toast("নতুন গ্রুপ তৈরি হয়েছে")}
+function selectGroupIndex(i){db.active=db.groups[i];save();renderGroups();renderHome();showPage("home");toast("গ্রুপ পরিবর্তন হয়েছে")}
+function deleteGroupIndex(i){const g=db.groups[i];if(!g||g==="আমার হিসাব"||!confirm("এই গ্রুপ ও এর সব হিসাব মুছে ফেলবেন?"))return;db.groups.splice(i,1);db.entries=db.entries.filter(x=>x.group!==g);if(db.active===g)db.active="আমার হিসাব";save();renderGroups();renderHome()}
+window.showPage=showPage;window.openEntry=openEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
+$("pieces").addEventListener("input",updateIncomeTotal);
+$("month").value=new Date().toISOString().slice(0,7);
+renderHome();
+})();
+</script>
+</body>
+</html>
