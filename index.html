@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>আমার হিসাব — Dark Premium</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0a12;color:#fff;font-family:system-ui,sans-serif}#app{display:none}.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at top,#2b1747,#0b0a12 65%)}.login-card{width:100%;max-width:390px;padding:26px;border-radius:22px;background:#171522;border:1px solid #39304c;box-shadow:0 18px 55px #0008}.login-logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#7939e8,#a34bfa);display:grid;place-items:center;font-size:28px;margin:0 auto 16px}.login-card h1{text-align:center;margin:0 0 6px;font-size:25px}.login-card .muted{text-align:center}.login-card label{display:block;margin-top:18px}.login-card .field{margin-bottom:2px}.login-btn{margin-top:20px}.login-error{display:none;color:#ff91a8;font-size:13px;margin-top:12px;text-align:center}.logout-btn{background:#30243e;color:#d8baff;border-radius:9px;padding:8px 10px;font-size:12px}
+*{box-sizing:border-box}body{margin:0;background:#0b0a12;color:#fff;font-family:system-ui,sans-serif}#app{display:none}#loadingScreen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at top,#2b1747,#0b0a12 65%);color:#fff}#loadingScreen .loading-logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#7939e8,#a34bfa);display:grid;place-items:center;font-size:30px;box-shadow:0 10px 35px #7939e855}#loadingScreen .spinner{width:30px;height:30px;border:3px solid #ffffff30;border-top-color:#b77aff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.login-screen{display:none;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at top,#2b1747,#0b0a12 65%)}.login-card{width:100%;max-width:390px;padding:26px;border-radius:22px;background:#171522;border:1px solid #39304c;box-shadow:0 18px 55px #0008}.login-logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#7939e8,#a34bfa);display:grid;place-items:center;font-size:28px;margin:0 auto 16px}.login-card h1{text-align:center;margin:0 0 6px;font-size:25px}.login-card .muted{text-align:center}.login-card label{display:block;margin-top:18px}.login-card .field{margin-bottom:2px}.login-btn{margin-top:20px}.login-error{display:none;color:#ff91a8;font-size:13px;margin-top:12px;text-align:center}.logout-btn{background:#30243e;color:#d8baff;border-radius:9px;padding:8px 10px;font-size:12px}
 #app{max-width:600px;min-height:100vh;margin:auto;padding-bottom:90px;background:#0b0a12}
 header{padding:20px 16px 12px;display:flex;justify-content:space-between;align-items:center}
 .brand{font-size:23px;font-weight:800}.muted{color:#9893a9;font-size:13px}
@@ -32,6 +32,7 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 </style>
 </head>
 <body>
+<section id="loadingScreen"><div class="loading-logo">▤</div><div style="font-size:23px;font-weight:750">আমার <span style="color:#b77aff">হিসাব</span></div><div class="spinner"></div><div style="font-size:13px;color:#aaa4b8">আপনার হিসাব লোড হচ্ছে...</div></section>
 <section class="login-screen" id="loginScreen">
 <form class="login-card" id="loginForm">
 <div class="login-logo">▤</div><h1>আমার <span style="color:#b77aff">হিসাব</span></h1>
@@ -183,6 +184,7 @@ const database = getDatabase(firebaseApp, "https://amar-hishab-2d2c7-default-rtd
 let activeDataRef = null;
 let authLoadToken = 0;
 const loginScreen = document.getElementById("loginScreen");
+const loadingScreen = document.getElementById("loadingScreen");
 const ledger = document.getElementById("app");
 const form = document.getElementById("loginForm");
 const errorBox = document.getElementById("loginError");
@@ -191,9 +193,10 @@ onAuthStateChanged(auth, async user => {
  const token = ++authLoadToken;
  if (activeDataRef) { off(activeDataRef); activeDataRef = null; }
  window.syncLedgerCloud = null;
- loginScreen.style.display = "flex";
+ loadingScreen.style.display = "flex";
+ loginScreen.style.display = "none";
  ledger.style.display = "none";
- if (!user) return;
+ if (!user) { loadingScreen.style.display = "none"; loginScreen.style.display = "flex"; return; }
  window.setLedgerAccount(user.uid);
  loginButton.disabled = true;
  loginButton.textContent = "ডাটা লোড হচ্ছে...";
@@ -227,12 +230,14 @@ onAuthStateChanged(auth, async user => {
   if (token === authLoadToken && auth.currentUser?.uid === user.uid) {
    ledger.style.display = "block";
    loginScreen.style.display = "none";
+   loadingScreen.style.display = "none";
   }
  } catch (error) {
   if (token !== authLoadToken) return;
   console.error(error);
   errorBox.textContent = "ডাটাবেসে সংযোগ হয়নি। Realtime Database Rules ঠিক আছে কি না দেখুন।";
   errorBox.style.display = "block";
+  loadingScreen.style.display = "none";
   loginScreen.style.display = "flex";
  } finally {
   if (token === authLoadToken) {
