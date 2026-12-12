@@ -178,8 +178,8 @@ function deleteEntry(id){
 }
 function renderDues(){
  const dues=Array.isArray(db.dues)?db.dues:[];
- const open=dues.filter(x=>!x.paid),receive=open.filter(x=>x.type==="receive").reduce((a,x)=>a+Number(x.amount||0),0),pay=open.filter(x=>x.type==="pay").reduce((a,x)=>a+Number(x.amount||0),0);
- $("dueReceiveTotal").textContent=fmt(receive);$("duePayTotal").textContent=fmt(pay);
+ const open=dues.filter(x=>!x.paid),receive=open.filter(x=>x.type==="receive").reduce((a,x)=>a+Number(x.amount||0),0),pay=open.filter(x=>x.type==="pay").reduce((a,x)=>a+Number(x.amount||0),0),loan=open.filter(x=>x.type==="loan").reduce((a,x)=>a+Number(x.amount||0),0);
+ $("dueReceiveTotal").textContent=fmt(receive);$("duePayTotal").textContent=fmt(pay);$("loanTotal").textContent=fmt(loan);
  $("dueList").innerHTML=dues.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{
   const actions=(x.paid?"":'<button class="filter" onclick="settleDue(\''+String(x.id)+'\')">পরিশোধ</button>')+'<button class="filter" style="color:#ff91a8" onclick="deleteDue(\''+String(x.id)+'\')">মুছুন</button>';
   return '<div class="entry"><div style="min-width:0;flex:1"><div class="entry-note">'+esc(x.person)+'</div><div class="entry-date">'+esc(x.date)+' · '+(x.type==="receive"?"পাওনা পাব":x.type==="loan"?"লোন · ধার নেওয়া":"দেনা দেব")+(x.note?" · "+esc(x.note):"")+'</div><div class="entry-date">'+(x.paid?"পরিশোধ হয়েছে":"বাকি আছে")+'</div></div><div style="text-align:right"><b style="color:'+(x.type==="receive"?"#42dba2":"#ff718b")+'">'+fmt(x.amount)+'</b><div style="display:flex;gap:5px;margin-top:7px;justify-content:flex-end">'+actions+'</div></div></div>';
