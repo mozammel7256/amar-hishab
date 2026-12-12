@@ -165,7 +165,7 @@ renderHome();
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import { getDatabase, ref, get, set, onValue, off } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js";
 const firebaseConfig = {
  apiKey: "AIzaSyCK6aLCmuMm2tVw2RI8pC9xEsFSnsR7TDg",
@@ -178,6 +178,8 @@ const firebaseConfig = {
 };
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
+// Keep the login session across browser refreshes and restarts.
+await setPersistence(auth, browserLocalPersistence);
 const database = getDatabase(firebaseApp, "https://amar-hishab-2d2c7-default-rtdb.asia-southeast1.firebasedatabase.app");
 let activeDataRef = null;
 const loginScreen = document.getElementById("loginScreen");
