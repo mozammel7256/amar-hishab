@@ -41,7 +41,7 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 <button class="btn purple wide login-btn" id="loginButton" type="submit">লগইন করুন</button><div class="login-error" id="loginError" role="alert"></div>
 </form></section>
 <div id="app">
-<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button></div></header><button class="logout-btn" id="logoutButton" type="button" style="position:absolute;right:12px;top:82px;z-index:4">লগআউট</button>
+<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button><button class="logout-btn" id="logoutButton" type="button">লগআউট</button></div></header>
 <main>
 <section class="page active" id="home">
  <div class="hero"><div style="font-size:13px">বর্তমান ব্যালেন্স</div><div class="big" id="balance">৳ 0.00</div><div class="twocol"><div class="stat">↑ মোট আয়<strong id="income">৳ 0</strong></div><div class="stat">↓ মোট খরচ<strong id="expense">৳ 0</strong></div></div></div>
@@ -75,7 +75,7 @@ const list=()=>db.entries.filter(x=>x.group===db.active);
 const sums=a=>({inc:a.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0),exp:a.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0)});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
-function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));if(p==="home")renderHome();if(p==="history")renderHistory();if(p==="calendar")renderCalendar();if(p==="report")renderReport();if(p==="groups")renderGroups()}
+function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));$("logoutButton").style.display=p==="home"?"inline-block":"none";if(p==="home")renderHome();if(p==="history")renderHistory();if(p==="calendar")renderCalendar();if(p==="report")renderReport();if(p==="groups")renderGroups()}
 function entryHTML(x){return `<div class="entry"><div style="min-width:0;flex:1"><div class="entry-note">${esc(x.note||"বিবরণ নেই")}</div><div class="entry-date">${esc(x.date)}${x.type==="income"&&x.pieces?` · ${x.pieces} পিস × ${fmt(x.rate)}`:""}</div></div><div style="text-align:right;flex-shrink:0"><b style="display:block;color:${x.type==="income"?"#42dba2":"#ff718b"};white-space:nowrap">${x.type==="income"?"+":"−"} ${fmt(x.amount)}</b><div style="display:flex;gap:5px;justify-content:flex-end;margin-top:7px"><button class="filter" onclick="editEntry('${String(x.id)}')">✎ Edit</button><button class="filter" style="color:#ff91a8" onclick="deleteEntry('${String(x.id)}')">Delete</button></div></div></div>`}
 function renderHome(){const s=sums(list());$("balance").textContent=fmt(s.inc-s.exp);$("income").textContent=fmt(s.inc);$("expense").textContent=fmt(s.exp);$("today").textContent=new Date().toLocaleDateString("bn-BD");$("activeGroupLabel").textContent=db.active;$("recent").innerHTML=list().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">এখনো কোনো হিসাব যোগ করা হয়নি</div>'}
 function renderHistory(){let a=list().slice().sort((x,y)=>y.date.localeCompare(x.date));if(filter!=="all")a=a.filter(x=>x.type===filter);$("historyList").innerHTML=a.map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:20px">কোনো লেনদেন নেই</div>'}
@@ -92,7 +92,7 @@ function renderCalendarSelection(){
  const date=$("calendarSelectedDate").value,items=list().filter(x=>x.date===date),tot=sums(items);
  $("selectedDateTitle").textContent=date?new Date(date+"T00:00:00").toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"}):"নির্বাচিত দিনের হিসাব";
  $("dayIncome").textContent=fmt(tot.inc);$("dayExpense").textContent=fmt(tot.exp);
- $("calendarEntries").innerHTML=items.map(entryHTML).join("")||'<div class="muted" style="text-align:center;padding:18px">এই দিনে কোনো লেনদেন নেই</div>';
+ $("calendarEntries").innerHTML=items.length?'<div class="muted" style="margin:12px 0 6px">এই দিনের লেনদেন ('+items.length+')</div>'+items.map(entryHTML).join(""):'<div class="muted" style="text-align:center;padding:18px">এই দিনে কোনো লেনদেন নেই</div>';
 }
 function renderReport(){const m=$("month").value||new Date().toISOString().slice(0,7),a=list().filter(x=>x.date.startsWith(m)),s=sums(a),max=Math.max(s.inc,s.exp,1);$("mIncome").textContent=fmt(s.inc);$("mExpense").textContent=fmt(s.exp);$("mBalance").textContent=fmt(s.inc-s.exp);$("incomeBar").style.height=Math.max(4,s.inc/max*110)+"px";$("expenseBar").style.height=Math.max(4,s.exp/max*110)+"px";$("stats").innerHTML=`মোট লেনদেন: ${a.length}<br><br>আয়ের লেনদেন: ${a.filter(x=>x.type==="income").length}<br>খরচের লেনদেন: ${a.filter(x=>x.type==="expense").length}`}
 function exportPDF(){
@@ -159,7 +159,7 @@ window.getLedgerData=()=>db;window.loadLedgerData=(data)=>{if(!data||!Array.isAr
 window.showPage=showPage;window.exportPDF=exportPDF;window.openEntry=openEntry;window.editEntry=editEntry;window.deleteEntry=deleteEntry;window.chooseType=chooseType;window.closeModal=closeModal;window.saveEntry=saveEntry;window.setFilter=setFilter;window.openGroupModal=openGroupModal;window.closeGroupModal=closeGroupModal;window.saveGroup=saveGroup;window.selectGroupIndex=selectGroupIndex;window.deleteGroupIndex=deleteGroupIndex;
 $("pieces").addEventListener("input",updateIncomeTotal);
 $("month").value=new Date().toISOString().slice(0,7);
-$("calendarMonth").value=new Date().toISOString().slice(0,7);$("calendarSelectedDate").value=new Date().toISOString().slice(0,10);$("calendarMonth").addEventListener("change",()=>{const p=$("calendarMonth").value.split("-").map(Number);$("calendarSelectedDate").value=dateKey(p[0],p[1]-1,1);renderCalendar()});
+$("logoutButton").style.display="inline-block";$("calendarMonth").value=new Date().toISOString().slice(0,7);$("calendarSelectedDate").value=new Date().toISOString().slice(0,10);$("calendarMonth").addEventListener("change",()=>{const p=$("calendarMonth").value.split("-").map(Number);$("calendarSelectedDate").value=dateKey(p[0],p[1]-1,1);renderCalendar()});
 renderHome();
 })();
 </script>
