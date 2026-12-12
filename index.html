@@ -75,14 +75,14 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 </div>
 <script>
 let calcTarget=null,calcExpression="";
-function openAmountCalc(id){calcTarget=$(id);calcExpression=calcTarget.value||"";$("calcDisplay").textContent=calcExpression||"0";$("amountCalculator").classList.add("show")}
-function closeAmountCalc(){$("amountCalculator").classList.remove("show")}
-function calcKey(k){calcExpression+=k;$("calcDisplay").textContent=calcExpression||"0"}
-function calcClear(){calcExpression="";$("calcDisplay").textContent="0"}
-function calcBack(){calcExpression=calcExpression.slice(0,-1);$("calcDisplay").textContent=calcExpression||"0"}
+function openAmountCalc(id){calcTarget=$(id);calcExpression=calcTarget.value||"";document.getElementById("calcDisplay").textContent=calcExpression||"0";document.getElementById("amountCalculator").classList.add("show")}
+function closeAmountCalc(){document.getElementById("amountCalculator").classList.remove("show")}
+function calcKey(k){calcExpression+=k;document.getElementById("calcDisplay").textContent=calcExpression||"0"}
+function calcClear(){calcExpression="";document.getElementById("calcDisplay").textContent="0"}
+function calcBack(){calcExpression=calcExpression.slice(0,-1);document.getElementById("calcDisplay").textContent=calcExpression||"0"}
 function calcEquals(){try{const e=calcExpression.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");if(!e||!/^[0-9+*\/().\s-]+$/.test(e))throw 0;const n=Function('"use strict";return ('+e+')')();if(!Number.isFinite(n))throw 0;calcExpression=String(Number(n.toFixed(8)));document.getElementById("calcDisplay").textContent=calcExpression}catch(e){document.getElementById("calcDisplay").textContent="ভুল হিসাব"}}
-function applyAmountCalc(){calcEquals();if($("calcDisplay").textContent==="ভুল হিসাব")return;if(calcTarget){calcTarget.value=calcExpression;calcTarget.dispatchEvent(new Event("input",{bubbles:true}));calcTarget.dispatchEvent(new Event("change",{bubbles:true}))}closeAmountCalc()}
-</script>
+function applyAmountCalc(){calcEquals();if(document.getElementById("calcDisplay").textContent==="ভুল হিসাব")return;if(calcTarget){calcTarget.value=calcExpression;calcTarget.dispatchEvent(new Event("input",{bubbles:true}));calcTarget.dispatchEvent(new Event("change",{bubbles:true}))}closeAmountCalc()}
+
 (function(){
 "use strict";
 let KEY="darkLedgerApp_v1";
