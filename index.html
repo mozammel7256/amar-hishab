@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>আমার হিসাব — Dark Premium</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0a12;color:#fff;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#0b0a12;color:#fff;font-family:system-ui,sans-serif}#app{display:none}.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at top,#2b1747,#0b0a12 65%)}.login-card{width:100%;max-width:390px;padding:26px;border-radius:22px;background:#171522;border:1px solid #39304c;box-shadow:0 18px 55px #0008}.login-logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#7939e8,#a34bfa);display:grid;place-items:center;font-size:28px;margin:0 auto 16px}.login-card h1{text-align:center;margin:0 0 6px;font-size:25px}.login-card .muted{text-align:center}.login-card label{display:block;margin-top:18px}.login-card .field{margin-bottom:2px}.login-btn{margin-top:20px}.login-error{display:none;color:#ff91a8;font-size:13px;margin-top:12px;text-align:center}.logout-btn{background:#30243e;color:#d8baff;border-radius:9px;padding:8px 10px;font-size:12px}
 #app{max-width:600px;min-height:100vh;margin:auto;padding-bottom:90px;background:#0b0a12}
 header{padding:20px 16px 12px;display:flex;justify-content:space-between;align-items:center}
 .brand{font-size:23px;font-weight:800}.muted{color:#9893a9;font-size:13px}
@@ -32,8 +32,16 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 </style>
 </head>
 <body>
+<section class="login-screen" id="loginScreen">
+<form class="login-card" id="loginForm">
+<div class="login-logo">▤</div><h1>আমার <span style="color:#b77aff">হিসাব</span></h1>
+<div class="muted">তোমার অ্যাকাউন্টে লগইন করো</div>
+<label class="muted" for="loginEmail">ইমেইল</label><input class="field" id="loginEmail" type="email" autocomplete="username" placeholder="তোমার ইমেইল" required>
+<label class="muted" for="loginPassword">পাসওয়ার্ড</label><input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" required>
+<button class="btn purple wide login-btn" id="loginButton" type="submit">লগইন করুন</button><div class="login-error" id="loginError" role="alert"></div>
+</form></section>
 <div id="app">
-<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button></div></header>
+<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:10px" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button></div></header><button class="logout-btn" id="logoutButton" type="button" style="position:absolute;right:12px;top:82px;z-index:4">লগআউট</button>
 <main>
 <section class="page active" id="home">
  <div class="hero"><div style="font-size:13px">বর্তমান ব্যালেন্স</div><div class="big" id="balance">৳ 0.00</div><div class="twocol"><div class="stat">↑ মোট আয়<strong id="income">৳ 0</strong></div><div class="stat">↓ মোট খরচ<strong id="expense">৳ 0</strong></div></div></div>
@@ -103,6 +111,41 @@ $("pieces").addEventListener("input",updateIncomeTotal);
 $("month").value=new Date().toISOString().slice(0,7);
 renderHome();
 })();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+const firebaseConfig = {
+ apiKey: "AIzaSyCK6aLCmuMm2tVw2RI8pC9xEsFSnsR7TDg",
+ authDomain: "amar-hishab-2d2c7.firebaseapp.com",
+ projectId: "amar-hishab-2d2c7",
+ storageBucket: "amar-hishab-2d2c7.firebasestorage.app",
+ messagingSenderId: "665904441794",
+ appId: "1:665904441794:web:708f9743e6be6ab7c90e5b",
+ measurementId: "G-N2WPPZYY8S"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const loginScreen = document.getElementById("loginScreen");
+const ledger = document.getElementById("app");
+const form = document.getElementById("loginForm");
+const errorBox = document.getElementById("loginError");
+const loginButton = document.getElementById("loginButton");
+onAuthStateChanged(auth, user => {
+ loginScreen.style.display = user ? "none" : "flex";
+ ledger.style.display = user ? "block" : "none";
+});
+form.addEventListener("submit", async event => {
+ event.preventDefault(); errorBox.style.display = "none"; loginButton.disabled = true; loginButton.textContent = "লগইন হচ্ছে...";
+ try {
+  await signInWithEmailAndPassword(auth, document.getElementById("loginEmail").value.trim(), document.getElementById("loginPassword").value);
+ } catch (error) {
+  const messages = {"auth/invalid-credential":"ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।","auth/user-not-found":"এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।","auth/wrong-password":"পাসওয়ার্ড সঠিক নয়।","auth/invalid-email":"সঠিক ইমেইল লিখুন।","auth/too-many-requests":"অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।","auth/network-request-failed":"ইন্টারনেট সংযোগ পরীক্ষা করুন।"};
+  errorBox.textContent = messages[error.code] || "লগইন করা যায়নি। Firebase Authentication সেটিংস পরীক্ষা করুন।";
+  errorBox.style.display = "block";
+ } finally { loginButton.disabled = false; loginButton.textContent = "লগইন করুন"; }
+});
+document.getElementById("logoutButton").addEventListener("click", async () => { await signOut(auth); });
 </script>
 </body>
 </html>
