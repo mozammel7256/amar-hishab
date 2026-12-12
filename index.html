@@ -42,7 +42,7 @@ main{padding:0 16px}.hero{margin-top:12px;padding:20px;border-radius:18px;backgr
 <button class="btn purple wide login-btn" id="loginButton" type="submit">লগইন করুন</button><div class="login-error" id="loginError" role="alert"></div>
 </form></section>
 <div id="app">
-<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:6px 8px;font-size:11px;line-height:1.2;white-space:nowrap" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button><button class="logout-btn" id="logoutButton" type="button">লগআউট</button></div></header>
+<header><div><div class="muted">PERSONAL LEDGER</div><div class="brand">আমার <span style="color:#b77aff">হিসাব</span></div></div><div style="display:flex;gap:7px;align-items:center"><button class="panel" style="padding:6px 8px;font-size:11px;line-height:1.2;white-space:nowrap" onclick="showPage('groups')">▦ <span id="activeGroupLabel">আমার হিসাব</span>⌄</button><button class="filter" id="resetAccountButton" type="button" style="display:none;padding:6px 8px;font-size:10px">হিসাব রিসেট</button><button class="logout-btn" id="logoutButton" type="button">লগআউট</button></div></header>
 <main>
 <section class="page active" id="home">
  <div class="hero"><div style="font-size:13px">বর্তমান ব্যালেন্স</div><div class="big" id="balance">৳ 0.00</div><div class="twocol"><div class="stat">↑ মোট আয়<strong id="income">৳ 0</strong></div><div class="stat">↓ মোট খরচ<strong id="expense">৳ 0</strong></div></div></div>
@@ -189,6 +189,27 @@ const ledger = document.getElementById("app");
 const form = document.getElementById("loginForm");
 const errorBox = document.getElementById("loginError");
 const loginButton = document.getElementById("loginButton");
+const resetAccountButton = document.getElementById("resetAccountButton");
+resetAccountButton.addEventListener("click", async () => {
+ const user = auth.currentUser;
+ if (!user || (user.email || "").toLowerCase() !== "ridoy@gmail.com") {
+  alert("এই অপশনটি নির্দিষ্ট অ্যাকাউন্টের জন্য।");
+  return;
+ }
+ if (!confirm("শুধু ridoy@gmail.com অ্যাকাউন্টের সব আয়, খরচ ও গ্রুপ মুছে নতুন হিসাব শুরু করবেন? এই কাজ ফেরানো যাবে না।")) return;
+ resetAccountButton.disabled = true;
+ try {
+  const freshLedger = { groups: ["আমার হিসাব"], active: "আমার হিসাব", entries: [] };
+  await set(ref(database, "users/" + user.uid + "/ledger"), freshLedger);
+  if (auth.currentUser?.uid === user.uid) window.loadLedgerData(freshLedger);
+  alert("এই অ্যাকাউন্টের হিসাব খালি করা হয়েছে।");
+ } catch (error) {
+  console.error("Account reset failed", error);
+  alert("হিসাব রিসেট হয়নি। ইন্টারনেট ও Firebase Rules পরীক্ষা করুন।");
+ } finally {
+  resetAccountButton.disabled = false;
+ }
+});
 onAuthStateChanged(auth, async user => {
  const token = ++authLoadToken;
  if (activeDataRef) { off(activeDataRef); activeDataRef = null; }
@@ -196,7 +217,8 @@ onAuthStateChanged(auth, async user => {
  loadingScreen.style.display = "flex";
  loginScreen.style.display = "none";
  ledger.style.display = "none";
- if (!user) { loadingScreen.style.display = "none"; loginScreen.style.display = "flex"; return; }
+ if (!user) { resetAccountButton.style.display = "none"; loadingScreen.style.display = "none"; loginScreen.style.display = "flex"; return; }
+ resetAccountButton.style.display = (user.email || "").toLowerCase() === "ridoy@gmail.com" ? "inline-block" : "none";
  window.setLedgerAccount(user.uid);
  loginButton.disabled = true;
  loginButton.textContent = "ডাটা লোড হচ্ছে...";
